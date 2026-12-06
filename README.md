@@ -1,27 +1,12 @@
-# Retivio Smart Library API
+# Retivio Smart Library
 
-Spring Boot REST API for the Retivio digital library. This repository contains the backend only; the Angular client is maintained separately.
+Retivio is a digital-library application with a Spring Boot REST API, a React/Vite web client in [Retivo-](https://github.com/Dina-Abdelghany/Retivo-), and a companion FastAPI book recommender.
 
 ## Architecture
 
-The backend uses a layered structure:
-
-- `controller`: HTTP routes and request validation
-- `dto/request`: validated API input models
-- `service`: application rules and request-to-domain mapping
-- `repository`: repository contracts and JSON-backed implementations
-- `model`: domain and response models
-- `config`: CORS and HTTP client configuration
-- `exception`: API error mapping and not-found errors
-
-Controllers delegate to services. Services depend on repository interfaces so the JSON implementation can later be replaced without changing the API layer.
-
-## Features
-
-- List books and retrieve a book by ISBN
-- Create users and reviews, and read users, reviews, and borrowing history
-- Request book recommendations from a companion Python service
-- Load the bundled library dataset from JSON files in `src/main/resources/data`
+- **API** — Spring Boot 3 and Java 17, organized into controller, DTO, service, repository, model, configuration, and exception layers.
+- **Recommendation service** — FastAPI fetches the catalogue from the API, builds a cached TF-IDF matrix over title, author, category, description, and tags, then ranks books by similarity to the submitted search.
+- **Web client** — React and TypeScript; communicates with this API through `VITE_API_BASE_URL`.
 
 ## API
 
@@ -34,30 +19,25 @@ Controllers delegate to services. Services depend on repository interfaces so th
 | GET / POST | `/api/reviews` | List or create reviews |
 | GET / POST | `/api/borrow_history` | List or add borrowing records |
 | POST | `/api/search_logs` | Record a search |
-| GET | `/api/recommendations/{userId}` | Request recommendations; optional `searchText` and `localIsbns` parameters |
+| GET | `/api/recommendations/{userId}` | Recommend books; accepts `searchText` and `localIsbns` |
+| GET | `/health` | Recommendation-service health (port 8001) |
 
-Invalid user, review, and borrow-record input returns HTTP 400 with a validation message. Missing books or users return HTTP 404.
+## Run the complete stack
+
+Requirements: Docker Compose.
+
+```bash
+docker compose up --build
+```
+
+- API: `http://localhost:8080`
+- API documentation: `http://localhost:8080/swagger-ui/index.html`
+- Recommendation service: `http://localhost:8001/health`
+
+For a Vite dev server, set `VITE_API_BASE_URL=http://localhost:8080` and allow `http://localhost:5173` through `CORS_ALLOWED_ORIGINS`.
 
 ## Data and deployment notes
 
-The JSON repositories load their data into memory at startup. New users, reviews, borrowing records, and search logs are kept in memory only and reset when the process restarts. This storage is suitable for a demo, not a production deployment. Replace the repository implementations with a database-backed adapter before relying on durable writes or multiple application instances.
+The bundled JSON repositories load data into memory. New user, review, borrowing, and search-log writes reset when the process restarts; this is demo storage rather than durable production persistence. The catalogue endpoint currently returns the full bundled catalogue. Add database-backed repositories and pagination before production-scale use.
 
-The book dataset is loaded from a bundled JSON file and the current books endpoint returns the full list. A production-scale catalogue should use database queries and pagination.
-
-CORS origins are configured through `CORS_ALLOWED_ORIGINS` as a comma-separated list. The recommendation service URL is configured through `RECOMMENDATIONS_BASE_URL`; the default is `http://localhost:8001`.
-
-## Run locally
-
-Requirements: JDK 17.
-
-```bash
-./mvnw spring-boot:run
-```
-
-The Springdoc UI is available at `http://localhost:8080/swagger-ui/index.html`.
-
-Run the existing tests with:
-
-```bash
-./mvnw test
-```
+The recommender caches the catalogue and TF-IDF matrix for five minutes by default. Recommendations are content-based and transparent; with no search query, the service uses catalogue rating as a fallback. It does not use accounts, external AI providers, or claim personalization from unavailable user-history data.
