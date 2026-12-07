@@ -1,12 +1,12 @@
 # Retivio Smart Library
 
-Retivio is a digital-library application with a Spring Boot REST API, a React/Vite web client in [Retivo-](https://github.com/Dina-Abdelghany/Retivo-), and a companion FastAPI book recommender.
+Retivio is a digital-library application with a Spring Boot REST API, an Angular web client in [Retivo-](https://github.com/Dina-Abdelghany/Retivo-), and a companion FastAPI book recommender.
 
 ## Architecture
 
 - **API** — Spring Boot 3 and Java 17, organized into controller, DTO, service, repository, model, configuration, and exception layers.
 - **Recommendation service** — FastAPI fetches the catalogue from the API, builds a cached TF-IDF matrix over title, author, category, description, and tags, then ranks books by similarity to the submitted search.
-- **Web client** — React and TypeScript; communicates with this API through `VITE_API_BASE_URL`.
+- **Web client** — Angular standalone components and HttpClient; communicates with this API through the production `API_BASE_URL` environment setting.
 
 ## API
 
@@ -34,7 +34,7 @@ docker compose up --build
 - API documentation: `http://localhost:8080/swagger-ui/index.html`
 - Recommendation service: `http://localhost:8001/health`
 
-For a Vite dev server, set `VITE_API_BASE_URL=http://localhost:8080` and allow `http://localhost:5173` through `CORS_ALLOWED_ORIGINS`.
+For the Angular dev server, set `apiBaseUrl: 'http://localhost:8080'` in `src/environments/environment.ts`. Docker Compose allows `http://localhost:4200` through `CORS_ALLOWED_ORIGINS` by default.
 
 ## Data and deployment notes
 
